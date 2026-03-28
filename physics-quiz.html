@@ -1,0 +1,791 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>PhysIQ — Physics Mastery Platform</title>
+<link href="https://fonts.googleapis.com/css2?family=Space+Mono:ital,wght@0,400;0,700;1,400&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --bg: #050a14;
+    --surface: #0c1525;
+    --surface2: #111d30;
+    --border: #1e2f48;
+    --accent: #00e5ff;
+    --accent2: #ff6b35;
+    --accent3: #a855f7;
+    --text: #e2eaf8;
+    --muted: #6b8ab0;
+    --success: #22d3a0;
+    --danger: #ff4d6d;
+    --warning: #fbbf24;
+    --glow: 0 0 20px rgba(0,229,255,0.15);
+  }
+  * { margin:0; padding:0; box-sizing:border-box; }
+  body {
+    font-family: 'DM Sans', sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  /* GRID BACKGROUND */
+  body::before {
+    content:'';
+    position:fixed; inset:0;
+    background-image:
+      linear-gradient(rgba(0,229,255,0.03) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(0,229,255,0.03) 1px, transparent 1px);
+    background-size: 48px 48px;
+    pointer-events:none; z-index:0;
+  }
+  body::after {
+    content:'';
+    position:fixed;
+    width:600px; height:600px;
+    border-radius:50%;
+    background: radial-gradient(circle, rgba(0,229,255,0.06) 0%, transparent 70%);
+    top:-200px; right:-200px;
+    pointer-events:none; z-index:0;
+  }
+
+  /* ===== HEADER ===== */
+  header {
+    position:sticky; top:0; z-index:100;
+    background: rgba(5,10,20,0.85);
+    backdrop-filter: blur(20px);
+    border-bottom: 1px solid var(--border);
+    padding: 0 2rem;
+    display:flex; align-items:center; justify-content:space-between;
+    height:64px;
+  }
+  .logo {
+    font-family:'Syne',sans-serif;
+    font-weight:800; font-size:1.5rem;
+    letter-spacing:-0.02em;
+    color:#fff;
+  }
+  .logo span { color:var(--accent); }
+  .header-score {
+    display:flex; align-items:center; gap:1rem;
+    font-family:'Space Mono',monospace; font-size:0.8rem; color:var(--muted);
+  }
+  .score-badge {
+    background: var(--surface2);
+    border:1px solid var(--border);
+    padding:.3rem .8rem; border-radius:20px;
+    color:var(--accent); font-weight:700;
+    transition: all .3s;
+  }
+
+  /* ===== HERO ===== */
+  #home-screen {
+    position:relative; z-index:1;
+    min-height:calc(100vh - 64px);
+    display:flex; flex-direction:column; align-items:center; justify-content:center;
+    padding: 4rem 1rem;
+    text-align:center;
+  }
+  .hero-tag {
+    font-family:'Space Mono',monospace;
+    font-size:.7rem; letter-spacing:.2em; text-transform:uppercase;
+    color:var(--accent); background: rgba(0,229,255,0.08);
+    border:1px solid rgba(0,229,255,0.2);
+    padding:.4rem 1rem; border-radius:20px;
+    margin-bottom:2rem; display:inline-block;
+  }
+  h1 {
+    font-family:'Syne',sans-serif;
+    font-size:clamp(2.8rem,7vw,5.5rem);
+    font-weight:800; line-height:1.0;
+    letter-spacing:-0.03em;
+    margin-bottom:1.5rem;
+  }
+  h1 em { color:var(--accent); font-style:normal; }
+  .hero-sub {
+    font-size:1.1rem; color:var(--muted);
+    max-width:540px; margin:0 auto 3rem;
+    line-height:1.7;
+  }
+  .form-select-grid {
+    display:grid; grid-template-columns:repeat(4,1fr); gap:1rem;
+    max-width:900px; width:100%; margin:0 auto;
+  }
+  @media(max-width:700px) { .form-select-grid { grid-template-columns:1fr 1fr; } }
+
+  .form-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:16px; padding:1.5rem;
+    cursor:pointer; transition:all .3s ease;
+    position:relative; overflow:hidden;
+  }
+  .form-card::before {
+    content:''; position:absolute; inset:0;
+    background: linear-gradient(135deg, transparent 60%, rgba(0,229,255,0.05));
+    opacity:0; transition:.3s;
+  }
+  .form-card:hover { border-color:var(--accent); transform:translateY(-4px); box-shadow:var(--glow); }
+  .form-card:hover::before { opacity:1; }
+  .form-num {
+    font-family:'Syne',sans-serif; font-size:2.5rem; font-weight:800;
+    color:var(--accent); line-height:1; margin-bottom:.5rem;
+  }
+  .form-label {
+    font-size:.85rem; color:var(--muted); font-weight:500;
+    margin-bottom:1rem;
+  }
+  .form-topics-count {
+    font-family:'Space Mono',monospace; font-size:.7rem;
+    background:rgba(0,229,255,0.08); color:var(--accent);
+    padding:.25rem .6rem; border-radius:8px; display:inline-block;
+  }
+
+  /* ===== TOPIC SCREEN ===== */
+  #topic-screen { display:none; position:relative; z-index:1; padding:2rem; max-width:1100px; margin:0 auto; }
+  .back-btn {
+    background:transparent; border:1px solid var(--border);
+    color:var(--muted); padding:.5rem 1rem; border-radius:8px;
+    cursor:pointer; font-family:'Space Mono',monospace; font-size:.75rem;
+    transition:all .2s; margin-bottom:2rem; display:inline-flex; align-items:center; gap:.5rem;
+  }
+  .back-btn:hover { border-color:var(--accent); color:var(--accent); }
+  .screen-title {
+    font-family:'Syne',sans-serif; font-size:2rem; font-weight:800;
+    margin-bottom:.5rem;
+  }
+  .screen-sub { color:var(--muted); margin-bottom:2rem; font-size:.95rem; }
+  .topics-grid {
+    display:grid; grid-template-columns:repeat(auto-fill,minmax(260px,1fr)); gap:.75rem;
+  }
+  .topic-btn {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:12px; padding:1rem 1.2rem;
+    cursor:pointer; text-align:left; transition:all .25s;
+    display:flex; align-items:center; gap:.75rem;
+    font-size:.9rem; color:var(--text);
+  }
+  .topic-btn:hover { border-color:var(--accent2); transform:translateX(4px); background:var(--surface2); }
+  .topic-icon { font-size:1.3rem; flex-shrink:0; }
+  .topic-name { font-weight:500; line-height:1.3; }
+  .topic-completed {
+    border-color: var(--success) !important;
+    background: rgba(34,211,160,0.05) !important;
+  }
+  .topic-completed .topic-name { color: var(--success); }
+
+  /* ===== QUIZ SCREEN ===== */
+  #quiz-screen { display:none; position:relative; z-index:1; padding:2rem; max-width:800px; margin:0 auto; }
+
+  .quiz-header {
+    display:flex; align-items:center; justify-content:space-between;
+    margin-bottom:2rem; flex-wrap:wrap; gap:1rem;
+  }
+  .quiz-meta { font-family:'Space Mono',monospace; font-size:.75rem; color:var(--muted); }
+  .quiz-meta strong { color:var(--accent); }
+  .progress-bar {
+    width:100%; height:4px; background:var(--border); border-radius:2px; margin-bottom:2.5rem;
+    overflow:hidden;
+  }
+  .progress-fill {
+    height:100%; background: linear-gradient(90deg, var(--accent), var(--accent3));
+    border-radius:2px; transition:width .5s ease;
+  }
+
+  .q-card {
+    background:var(--surface);
+    border:1px solid var(--border);
+    border-radius:20px; padding:2rem;
+    margin-bottom:1.5rem;
+    animation: slideUp .4s ease;
+  }
+  @keyframes slideUp {
+    from { opacity:0; transform:translateY(20px); }
+    to { opacity:1; transform:translateY(0); }
+  }
+  .q-number {
+    font-family:'Space Mono',monospace; font-size:.7rem;
+    color:var(--accent); letter-spacing:.1em; margin-bottom:1rem;
+  }
+  .q-text {
+    font-size:1.05rem; line-height:1.7; font-weight:400;
+    margin-bottom:1.5rem; color:var(--text);
+  }
+
+  /* Loading state */
+  .loading-pulse {
+    display:flex; flex-direction:column; gap:1rem; margin:1rem 0;
+  }
+  .pulse-line {
+    height:16px; background:var(--surface2); border-radius:4px;
+    animation:pulse 1.5s ease infinite;
+  }
+  .pulse-line:nth-child(2) { width:80%; animation-delay:.15s; }
+  .pulse-line:nth-child(3) { width:60%; animation-delay:.3s; }
+  @keyframes pulse {
+    0%,100%{opacity:.4} 50%{opacity:.9}
+  }
+
+  /* Options */
+  .options-list { display:flex; flex-direction:column; gap:.6rem; }
+  .option-btn {
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:12px; padding:.9rem 1.2rem;
+    cursor:pointer; text-align:left; transition:all .2s;
+    font-size:.95rem; color:var(--text);
+    display:flex; align-items:center; gap:.75rem;
+  }
+  .option-btn:hover:not(:disabled) { border-color:var(--accent); background:rgba(0,229,255,0.05); }
+  .option-btn:disabled { cursor:default; }
+  .option-btn.correct { border-color:var(--success); background:rgba(34,211,160,0.1); color:var(--success); }
+  .option-btn.wrong { border-color:var(--danger); background:rgba(255,77,109,0.1); color:var(--danger); }
+  .option-btn.neutral-reveal { border-color:var(--border); opacity:.6; }
+  .opt-letter {
+    width:28px; height:28px; border-radius:8px; flex-shrink:0;
+    display:flex; align-items:center; justify-content:center;
+    font-family:'Space Mono',monospace; font-size:.75rem; font-weight:700;
+    background:var(--border); color:var(--muted); transition:.2s;
+  }
+  .correct .opt-letter { background:var(--success); color:#000; }
+  .wrong .opt-letter { background:var(--danger); color:#fff; }
+
+  /* Explanation */
+  .explanation-box {
+    margin-top:1.5rem;
+    background:var(--surface2); border:1px solid var(--border);
+    border-left:3px solid var(--accent);
+    border-radius:12px; padding:1.5rem;
+    animation: slideUp .3s ease;
+    display:none;
+  }
+  .explanation-box.show { display:block; }
+  .exp-title {
+    font-family:'Space Mono',monospace; font-size:.7rem;
+    letter-spacing:.1em; color:var(--accent); margin-bottom:.75rem;
+    text-transform:uppercase;
+  }
+  .exp-text { font-size:.92rem; line-height:1.8; color:#c8d8f0; }
+  .exp-text strong { color:var(--accent); }
+
+  /* Quiz nav */
+  .quiz-nav {
+    display:flex; gap:1rem; margin-top:1.5rem;
+    flex-wrap:wrap;
+  }
+  .btn-primary {
+    background: linear-gradient(135deg, var(--accent), #00b4d8);
+    color:#000; border:none; padding:.75rem 1.8rem;
+    border-radius:10px; font-weight:700; cursor:pointer;
+    font-family:'DM Sans',sans-serif; font-size:.95rem;
+    transition:all .2s; letter-spacing:.01em;
+  }
+  .btn-primary:hover { transform:translateY(-2px); box-shadow:0 8px 24px rgba(0,229,255,0.25); }
+  .btn-primary:disabled { opacity:.4; cursor:default; transform:none; }
+  .btn-secondary {
+    background:transparent; color:var(--muted);
+    border:1px solid var(--border); padding:.75rem 1.5rem;
+    border-radius:10px; cursor:pointer;
+    font-family:'DM Sans',sans-serif; font-size:.95rem;
+    transition:all .2s;
+  }
+  .btn-secondary:hover { border-color:var(--muted); color:var(--text); }
+
+  /* Score result */
+  #result-screen { display:none; position:relative; z-index:1; padding:2rem; max-width:700px; margin:0 auto; text-align:center; }
+  .result-ring {
+    width:160px; height:160px; border-radius:50%;
+    border: 6px solid var(--border);
+    display:flex; align-items:center; justify-content:center;
+    margin:2rem auto;
+    position:relative;
+    font-family:'Syne',sans-serif; font-size:2.5rem; font-weight:800;
+  }
+  .result-ring::before {
+    content:''; position:absolute; inset:-6px;
+    border-radius:50%;
+    border:6px solid transparent;
+    border-top-color:var(--accent);
+    border-right-color:var(--accent);
+    animation:spin 2s linear infinite;
+  }
+  @keyframes spin { to {transform:rotate(360deg)} }
+  .result-grade {
+    font-family:'Syne',sans-serif; font-size:1.8rem; font-weight:800;
+    margin-bottom:.5rem;
+  }
+  .result-msg { color:var(--muted); margin-bottom:2rem; line-height:1.6; }
+  .result-breakdown {
+    background:var(--surface); border:1px solid var(--border);
+    border-radius:16px; padding:1.5rem; text-align:left;
+    margin-bottom:2rem;
+  }
+  .breakdown-row {
+    display:flex; justify-content:space-between; align-items:center;
+    padding:.6rem 0; border-bottom:1px solid var(--border);
+    font-size:.9rem;
+  }
+  .breakdown-row:last-child { border-bottom:none; }
+  .breakdown-label { color:var(--muted); }
+  .breakdown-val { font-family:'Space Mono',monospace; font-weight:700; }
+  .val-good { color:var(--success); }
+  .val-bad { color:var(--danger); }
+
+  /* Difficulty badge */
+  .diff-badge {
+    font-family:'Space Mono',monospace; font-size:.65rem;
+    padding:.2rem .5rem; border-radius:4px;
+    text-transform:uppercase; letter-spacing:.08em;
+  }
+  .diff-hard { background:rgba(255,77,109,0.15); color:var(--danger); }
+  .diff-medium { background:rgba(251,191,36,0.15); color:var(--warning); }
+  .diff-advanced { background:rgba(168,85,247,0.15); color:var(--accent3); }
+
+  /* Scrollbar */
+  ::-webkit-scrollbar { width:6px; }
+  ::-webkit-scrollbar-track { background:var(--bg); }
+  ::-webkit-scrollbar-thumb { background:var(--border); border-radius:3px; }
+
+  /* Responsive */
+  @media(max-width:600px) {
+    .form-select-grid { grid-template-columns:1fr 1fr; }
+    .quiz-nav { flex-direction:column; }
+    .btn-primary, .btn-secondary { width:100%; text-align:center; }
+  }
+
+  /* Toast */
+  .toast {
+    position:fixed; bottom:2rem; right:2rem;
+    background:var(--surface2); border:1px solid var(--border);
+    border-radius:12px; padding:1rem 1.5rem;
+    font-size:.85rem; z-index:1000;
+    animation:fadeIn .3s ease;
+    max-width:300px;
+  }
+  @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+</style>
+</head>
+<body>
+
+<header>
+  <div class="logo">Phys<span>IQ</span></div>
+  <div class="header-score">
+    <span>Session Score</span>
+    <div class="score-badge" id="header-score">0 pts</div>
+  </div>
+</header>
+
+<!-- HOME -->
+<div id="home-screen">
+  <div class="hero-tag">⚛ AI-Powered Physics Mastery</div>
+  <h1>Master Physics,<br><em>One Topic</em> at a Time</h1>
+  <p class="hero-sub">Deep, challenging questions across all Form 1–4 topics — with expert-level explanations generated by AI. Track your score and conquer every concept.</p>
+  <div class="form-select-grid">
+    <div class="form-card" onclick="showTopics(1)">
+      <div class="form-num">F1</div>
+      <div class="form-label">Form 1 Physics</div>
+      <div class="form-topics-count">10 Topics</div>
+    </div>
+    <div class="form-card" onclick="showTopics(2)">
+      <div class="form-num">F2</div>
+      <div class="form-label">Form 2 Physics</div>
+      <div class="form-topics-count">10 Topics</div>
+    </div>
+    <div class="form-card" onclick="showTopics(3)">
+      <div class="form-num">F3</div>
+      <div class="form-label">Form 3 Physics</div>
+      <div class="form-topics-count">10 Topics</div>
+    </div>
+    <div class="form-card" onclick="showTopics(4)">
+      <div class="form-num">F4</div>
+      <div class="form-label">Form 4 Physics</div>
+      <div class="form-topics-count">10 Topics</div>
+    </div>
+  </div>
+</div>
+
+<!-- TOPICS -->
+<div id="topic-screen">
+  <button class="back-btn" onclick="showHome()">← Back</button>
+  <div class="screen-title" id="topic-title">Form 1 Topics</div>
+  <div class="screen-sub">Select a topic to begin your quiz — 5 challenging questions with full explanations.</div>
+  <div class="topics-grid" id="topics-grid"></div>
+</div>
+
+<!-- QUIZ -->
+<div id="quiz-screen">
+  <button class="back-btn" onclick="backToTopics()">← Topics</button>
+  <div class="quiz-header">
+    <div>
+      <div class="screen-title" id="quiz-topic-title" style="font-size:1.4rem;margin-bottom:.25rem;"></div>
+      <div class="quiz-meta">Question <strong id="q-current">1</strong> of <strong id="q-total">5</strong></div>
+    </div>
+    <div style="text-align:right;">
+      <div class="quiz-meta">Score: <strong id="quiz-score" style="color:var(--success)">0</strong> / <span id="quiz-possible">0</span></div>
+    </div>
+  </div>
+  <div class="progress-bar"><div class="progress-fill" id="progress-fill" style="width:0%"></div></div>
+  <div id="quiz-content"></div>
+  <div class="quiz-nav">
+    <button class="btn-primary" id="submit-btn" onclick="submitAnswer()" disabled>Submit Answer</button>
+    <button class="btn-primary" id="next-btn" onclick="nextQuestion()" style="display:none">Next Question →</button>
+    <button class="btn-secondary" id="finish-btn" onclick="showResult()" style="display:none">See Results</button>
+  </div>
+</div>
+
+<!-- RESULT -->
+<div id="result-screen">
+  <button class="back-btn" onclick="backToTopics()">← Topics</button>
+  <div class="result-ring" id="result-pct">--%</div>
+  <div class="result-grade" id="result-grade"></div>
+  <div class="result-msg" id="result-msg"></div>
+  <div class="result-breakdown">
+    <div class="breakdown-row">
+      <span class="breakdown-label">Correct Answers</span>
+      <span class="breakdown-val val-good" id="bd-correct"></span>
+    </div>
+    <div class="breakdown-row">
+      <span class="breakdown-label">Incorrect Answers</span>
+      <span class="breakdown-val val-bad" id="bd-wrong"></span>
+    </div>
+    <div class="breakdown-row">
+      <span class="breakdown-label">Score Earned</span>
+      <span class="breakdown-val" id="bd-score" style="color:var(--accent)"></span>
+    </div>
+    <div class="breakdown-row">
+      <span class="breakdown-label">Topic Mastery</span>
+      <span class="breakdown-val" id="bd-mastery"></span>
+    </div>
+  </div>
+  <div style="display:flex;gap:1rem;justify-content:center;flex-wrap:wrap;">
+    <button class="btn-primary" onclick="retryTopic()">Retry Topic</button>
+    <button class="btn-secondary" onclick="backToTopics()">Choose Another Topic</button>
+  </div>
+</div>
+
+<script>
+const TOPICS = {
+  1: [
+    { name:"Introduction to Physics", icon:"🔬" },
+    { name:"Measurements I", icon:"📏" },
+    { name:"Force", icon:"💪" },
+    { name:"Pressure", icon:"⬇️" },
+    { name:"Particulate Nature of Matter", icon:"⚛️" },
+    { name:"Thermal Expansion", icon:"🌡️" },
+    { name:"Heat Transfer", icon:"🔥" },
+    { name:"Rectilinear Propagation of Light and Reflection at Plane Surfaces", icon:"💡" },
+    { name:"Electrostatics I", icon:"⚡" },
+    { name:"Cells and Simple Circuits", icon:"🔋" },
+  ],
+  2: [
+    { name:"Magnetism", icon:"🧲" },
+    { name:"Charge Flow", icon:"⚡" },
+    { name:"Effects of Electric Current", icon:"🔌" },
+    { name:"Reflection at Curved Surfaces", icon:"🪞" },
+    { name:"Waves I", icon:"〰️" },
+    { name:"Sound", icon:"🔊" },
+    { name:"Density and Relative Density", icon:"🧪" },
+    { name:"Floating and Sinking", icon:"🚢" },
+    { name:"Pressure in Fluids", icon:"💧" },
+    { name:"Thermal Effects of Heat", icon:"♨️" },
+  ],
+  3: [
+    { name:"Motion", icon:"🚀" },
+    { name:"Refraction of Light", icon:"🌈" },
+    { name:"Newton's Laws of Motion", icon:"🍎" },
+    { name:"Work, Energy and Power", icon:"⚡" },
+    { name:"Machines", icon:"⚙️" },
+    { name:"Electrostatics II", icon:"🌩️" },
+    { name:"Current Electricity", icon:"🔌" },
+    { name:"Heating Effect of Electric Current", icon:"🔥" },
+    { name:"Quantity of Heat", icon:"🌡️" },
+    { name:"Gas Laws", icon:"💨" },
+  ],
+  4: [
+    { name:"Thin Lenses", icon:"🔭" },
+    { name:"Uniform Circular Motion", icon:"🌀" },
+    { name:"Floating and Sinking (Advanced)", icon:"🌊" },
+    { name:"Electrostatics III", icon:"⚡" },
+    { name:"Electromagnetic Effects", icon:"🧲" },
+    { name:"Cathode Rays and X-rays", icon:"☢️" },
+    { name:"Radioactivity", icon:"☢️" },
+    { name:"Electronics", icon:"💻" },
+    { name:"Waves II", icon:"〰️" },
+    { name:"Atomic Structure", icon:"⚛️" },
+  ]
+};
+
+let currentForm = 1;
+let currentTopic = '';
+let questions = [];
+let currentQ = 0;
+let selected = null;
+let scores = { correct:0, wrong:0, points:0 };
+let totalSessionPoints = 0;
+let completedTopics = new Set();
+
+// ===== NAVIGATION =====
+function showHome() {
+  document.getElementById('home-screen').style.display='flex';
+  document.getElementById('topic-screen').style.display='none';
+  document.getElementById('quiz-screen').style.display='none';
+  document.getElementById('result-screen').style.display='none';
+}
+
+function showTopics(form) {
+  currentForm = form;
+  document.getElementById('home-screen').style.display='none';
+  document.getElementById('topic-screen').style.display='block';
+  document.getElementById('quiz-screen').style.display='none';
+  document.getElementById('result-screen').style.display='none';
+  document.getElementById('topic-title').textContent = `Form ${form} Physics Topics`;
+  renderTopics(form);
+}
+
+function renderTopics(form) {
+  const grid = document.getElementById('topics-grid');
+  grid.innerHTML = '';
+  TOPICS[form].forEach(t => {
+    const key = `F${form}:${t.name}`;
+    const done = completedTopics.has(key);
+    const btn = document.createElement('button');
+    btn.className = 'topic-btn' + (done?' topic-completed':'');
+    btn.innerHTML = `<span class="topic-icon">${t.icon}</span><span class="topic-name">${t.name}${done?' ✓':''}</span>`;
+    btn.onclick = () => startQuiz(t.name);
+    grid.appendChild(btn);
+  });
+}
+
+function backToTopics() {
+  showTopics(currentForm);
+}
+
+async function startQuiz(topic) {
+  currentTopic = topic;
+  questions = [];
+  currentQ = 0;
+  selected = null;
+  scores = { correct:0, wrong:0, points:0 };
+
+  document.getElementById('topic-screen').style.display='none';
+  document.getElementById('quiz-screen').style.display='block';
+  document.getElementById('result-screen').style.display='none';
+
+  document.getElementById('quiz-topic-title').textContent = topic;
+  document.getElementById('q-total').textContent = '5';
+  document.getElementById('q-current').textContent = '1';
+  document.getElementById('quiz-score').textContent = '0';
+  document.getElementById('quiz-possible').textContent = '0';
+  document.getElementById('progress-fill').style.width = '0%';
+
+  document.getElementById('submit-btn').style.display='inline-block';
+  document.getElementById('submit-btn').disabled = true;
+  document.getElementById('next-btn').style.display='none';
+  document.getElementById('finish-btn').style.display='none';
+
+  await loadQuestion();
+}
+
+// ===== AI QUESTION GENERATION =====
+async function loadQuestion() {
+  const content = document.getElementById('quiz-content');
+  content.innerHTML = `
+    <div class="q-card">
+      <div class="q-number">QUESTION ${currentQ+1} OF 5 — GENERATING...</div>
+      <div class="loading-pulse">
+        <div class="pulse-line"></div>
+        <div class="pulse-line"></div>
+        <div class="pulse-line"></div>
+      </div>
+      <div class="loading-pulse" style="margin-top:1rem">
+        <div class="pulse-line"></div>
+        <div class="pulse-line"></div>
+        <div class="pulse-line"></div>
+        <div class="pulse-line"></div>
+      </div>
+    </div>`;
+
+  document.getElementById('submit-btn').disabled = true;
+  document.getElementById('next-btn').style.display='none';
+  document.getElementById('finish-btn').style.display='none';
+
+  const prompt = `You are an expert physics teacher. Generate ONE challenging, important multiple-choice question on the topic: "${currentTopic}" for a Form ${currentForm} student in Kenya (secondary school level).
+
+The question must be:
+- Conceptually deep and test real understanding, not just memorization
+- Appropriate for Form ${currentForm} level but genuinely challenging
+- Practical or application-based where possible
+
+Respond ONLY with valid JSON (no markdown, no code blocks, no extra text) in this exact format:
+{
+  "question": "The full question text here",
+  "options": ["A. Option text", "B. Option text", "C. Option text", "D. Option text"],
+  "correct": "A",
+  "explanation": "A thorough, detailed explanation (4-6 sentences) of why the correct answer is right, covering the underlying physics principle, formula if applicable, and why other options are wrong.",
+  "difficulty": "medium"
+}
+
+The difficulty field should be one of: medium, hard, advanced.
+Make each question unique — this is question number ${currentQ+1} of 5 on this topic.`;
+
+  try {
+    const resp = await fetch("https://api.anthropic.com/v1/messages", {
+      method:"POST",
+      headers:{"Content-Type":"application/json"},
+      body:JSON.stringify({
+        model:"claude-sonnet-4-20250514",
+        max_tokens:1000,
+        messages:[{role:"user", content:prompt}]
+      })
+    });
+    const data = await resp.json();
+    let raw = data.content.map(b=>b.text||'').join('');
+    raw = raw.replace(/```json|```/g,'').trim();
+    const q = JSON.parse(raw);
+    questions.push(q);
+    renderQuestion(q);
+  } catch(e) {
+    // Fallback question if API fails
+    const fallback = getFallbackQuestion(currentTopic, currentQ);
+    questions.push(fallback);
+    renderQuestion(fallback);
+  }
+}
+
+function getFallbackQuestion(topic, idx) {
+  return {
+    question: `In the study of ${topic}, which statement best demonstrates a deep understanding of the underlying physical principles?`,
+    options:[
+      "A. The principle involves direct proportionality between the measurable quantities",
+      "B. The phenomenon is governed by conservation laws that apply universally",
+      "C. The effect depends on the material properties and environmental conditions",
+      "D. The relationship is described by an inverse-square law"
+    ],
+    correct:"B",
+    explanation:`Conservation laws are foundational in physics and apply across all domains including ${topic}. These laws (conservation of energy, momentum, charge) govern physical interactions at every scale. Understanding them deeply allows you to predict outcomes without memorizing specific formulas. The other options may be true in specific contexts but are not universally applicable as foundational principles.`,
+    difficulty:"medium"
+  };
+}
+
+function renderQuestion(q) {
+  const diffMap = { medium:'diff-medium', hard:'diff-hard', advanced:'diff-advanced' };
+  const content = document.getElementById('quiz-content');
+  selected = null;
+
+  content.innerHTML = `
+    <div class="q-card">
+      <div class="q-number" style="display:flex;align-items:center;justify-content:space-between;">
+        <span>QUESTION ${currentQ+1} OF 5</span>
+        <span class="diff-badge ${diffMap[q.difficulty]||'diff-medium'}">${q.difficulty||'medium'}</span>
+      </div>
+      <div class="q-text">${q.question}</div>
+      <div class="options-list" id="options-list">
+        ${q.options.map((opt,i)=>`
+          <button class="option-btn" onclick="selectOption(${i})" id="opt-${i}">
+            <span class="opt-letter">${['A','B','C','D'][i]}</span>
+            <span>${opt.replace(/^[A-D]\.\s*/,'')}</span>
+          </button>
+        `).join('')}
+      </div>
+      <div class="explanation-box" id="exp-box">
+        <div class="exp-title">📖 Explanation</div>
+        <div class="exp-text" id="exp-text"></div>
+      </div>
+    </div>`;
+
+  document.getElementById('submit-btn').style.display='inline-block';
+  document.getElementById('submit-btn').disabled = true;
+  document.getElementById('next-btn').style.display='none';
+  document.getElementById('finish-btn').style.display='none';
+}
+
+function selectOption(idx) {
+  selected = idx;
+  document.querySelectorAll('.option-btn').forEach((btn,i)=>{
+    btn.style.borderColor = i===idx ? 'var(--accent)' : '';
+    btn.style.background = i===idx ? 'rgba(0,229,255,0.07)' : '';
+    btn.querySelector('.opt-letter').style.background = i===idx ? 'var(--accent)' : '';
+    btn.querySelector('.opt-letter').style.color = i===idx ? '#000' : '';
+  });
+  document.getElementById('submit-btn').disabled = false;
+}
+
+function submitAnswer() {
+  if(selected === null) return;
+  const q = questions[currentQ];
+  const correctIdx = ['A','B','C','D'].indexOf(q.correct);
+  const isCorrect = selected === correctIdx;
+
+  document.querySelectorAll('.option-btn').forEach((btn,i)=>{
+    btn.disabled = true;
+    btn.style.borderColor = '';
+    btn.style.background = '';
+    btn.querySelector('.opt-letter').style.background = '';
+    btn.querySelector('.opt-letter').style.color = '';
+
+    if(i === correctIdx) btn.classList.add('correct');
+    else if(i === selected && !isCorrect) btn.classList.add('wrong');
+    else btn.classList.add('neutral-reveal');
+  });
+
+  const pts = isCorrect ? 20 : 0;
+  if(isCorrect) { scores.correct++; scores.points+=20; totalSessionPoints+=20; }
+  else scores.wrong++;
+
+  document.getElementById('quiz-score').textContent = scores.points;
+  document.getElementById('quiz-possible').textContent = (currentQ+1)*20;
+  document.getElementById('header-score').textContent = totalSessionPoints + ' pts';
+
+  // Show explanation
+  const expBox = document.getElementById('exp-box');
+  document.getElementById('exp-text').innerHTML = q.explanation;
+  expBox.classList.add('show');
+
+  document.getElementById('submit-btn').style.display='none';
+  if(currentQ < 4) {
+    document.getElementById('next-btn').style.display='inline-block';
+  } else {
+    document.getElementById('finish-btn').style.display='inline-block';
+  }
+}
+
+async function nextQuestion() {
+  currentQ++;
+  document.getElementById('q-current').textContent = currentQ+1;
+  document.getElementById('progress-fill').style.width = (currentQ/5*100)+'%';
+  document.getElementById('next-btn').style.display='none';
+  await loadQuestion();
+}
+
+function showResult() {
+  document.getElementById('progress-fill').style.width='100%';
+  const pct = Math.round(scores.points/100*100);
+  let grade, msg;
+  if(pct>=80){ grade='Excellent!'; msg='Outstanding performance! You have a strong grasp of this topic. Challenge yourself with more advanced forms.'; }
+  else if(pct>=60){ grade='Good Work'; msg='Solid understanding with room to grow. Review the explanations for questions you missed and try again.'; }
+  else if(pct>=40){ grade='Keep Studying'; msg='You\'re building foundational knowledge. Revisit your notes and use the explanations to reinforce your understanding.'; }
+  else { grade='Needs Review'; msg='Don\'t be discouraged — physics takes practice. Re-read the topic, study the explanations carefully, and try again!'; }
+
+  completedTopics.add(`F${currentForm}:${currentTopic}`);
+
+  document.getElementById('quiz-screen').style.display='none';
+  document.getElementById('result-screen').style.display='block';
+  document.getElementById('result-pct').textContent = pct+'%';
+  document.getElementById('result-grade').textContent = grade;
+  document.getElementById('result-msg').textContent = msg;
+  document.getElementById('bd-correct').textContent = scores.correct + ' / 5';
+  document.getElementById('bd-wrong').textContent = scores.wrong + ' / 5';
+  document.getElementById('bd-score').textContent = scores.points + ' / 100 pts';
+
+  const mastery = pct>=80?'Mastered ✓':pct>=60?'Proficient':'Developing';
+  const masteryColor = pct>=80?'var(--success)':pct>=60?'var(--warning)':'var(--danger)';
+  document.getElementById('bd-mastery').textContent = mastery;
+  document.getElementById('bd-mastery').style.color = masteryColor;
+}
+
+function retryTopic() {
+  startQuiz(currentTopic);
+}
+</script>
+</body>
+</html>
